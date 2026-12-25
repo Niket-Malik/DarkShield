@@ -1,87 +1,140 @@
-# DarkShield: Secure Enterprise Password Vault System
+# DarkShield
 
-DarkShield is a comprehensive, enterprise-grade password management and vault system designed specifically for software companies and organizations. It provides robust security features, multi-tenant isolation, algorithmic password analysis, and role-based access control (RBAC).
+DarkShield is a Windows desktop password vault and password-analysis application developed as a Semester 4 academic project. It explores organization-level password policies, role-based workflows, and data structures and algorithms through a single C++ engine and a Python desktop interface.
 
-The project is built with a highly optimized **C++17 backend engine** that handles all cryptography, data structures, and algorithmic logic, coupled with a **Python Tkinter UI** that acts as a secure, interactive terminal wrapper.
+## Features
 
-## 🚀 Key Enterprise Features
+- **Organization management** with configurable password length, character requirements, and site-password expiry periods.
+- **Role-based menus** for SuperAdmins, Admins, Managers, and Employees.
+- **Personal vault** for adding, listing, updating, and deleting site-password records.
+- **Password analysis** with strength ratings, policy checks, common-password detection, security audit reports, and similarity clustering.
+- **Account management** with active/inactive status, forced password changes, hash-history checks, and a 30-second lockout after five failed regular-user login attempts.
+- **Audit logging** with timestamped events, in-session audit views, and text-file export.
+- **Local persistence** with optional XOR-based file encryption.
 
-*   **Multi-Tenant Organization Isolation**: Logically separates data, policies, and users by organization. Each organization can define its own strict password policies (minimum length, character requirements, and expiry).
-*   **Role-Based Access Control (RBAC)**: Strict hierarchical access:
-    *   **SUPERADMIN**: System-wide control. Manages all organizations and users performs global rainbow table scans, views full system audits.
-    *   **ADMIN**: Organization-wide control. Manages users within their org, views org audits, forces password changes.
-    *   **MANAGER**: Organization-level auditing and user listing.
-    *   **EMPLOYEE**: End-users who manage their site passwords and run personal security audits.
-*   **Comprehensive Audit Logging**: Tracks every action (who, what, when, where) across the system, saving to an append-only log. Supports exporting audit reports to text files.
-*   **Advanced Password Security Enforcement**:
-    *   **Password History**: Remembers the last 5 password hashes to prevent password recycling.
-    *   **Failed Login Lockout**: Locks out a user for 30 seconds after 5 consecutive failed login attempts.
-    *   **Password Expiry**: Automatically flags passwords as expired based on org policies (e.g., 90 days), forcing a change.
-    *   **Forced Changes**: Admins or the system (on weak password detection) can force users to change their master password upon their next login.
+## Technology stack
 
-## 🔐 Security & Cryptography Engine
+| Component | Technology |
+| --- | --- |
+| Core engine | C++17, Standard Template Library (STL) |
+| Desktop interface | Python 3, Tkinter |
+| Integration | Subprocess with standard input and output |
+| Build and launch | GCC/MinGW g++, Windows batch script |
+| Storage | Local data file and text audit log |
 
-DarkShield implements its own cryptographic concepts and algorithms for educational and robust security demonstrations:
+## User roles
 
-*   **XOR Vault Encryption with Key Stretching**: The entire data file (`ds_enterprise.dat`) is encrypted using a user-provided vault key upon application startup. The vault key is stretched using bit rotation, XOR mixing with precomputed primes, and chaining to generate a 256-byte keystream.
-*   **Polynomial Rolling Hashing**: Passwords are never stored in plain text. Instead, they are hashed using custom double and triple polynomial rolling hashes (incorporating large prime modulos and base multipliers).
-*   **Dynamic Prime Salting**: Uses the **Sieve of Eratosthenes** to precompute primes up to 200,000. These primes are randomly selected to salt password hashes, preventing identical passwords from producing identical hashes.
-*   **Rainbow Table Attack Simulation**: Precomputes hashes for a list of common, weak passwords (with various salts). The system actively scans against this table to alert users/admins if a stored hash matches a known weak password.
-*   **Entropy & Brute Force Analysis**: Calculates password entropy (in bits) based on character set usage and estimates the brute-force cracking time (from seconds to years).
+| Role | Main responsibilities |
+| --- | --- |
+| SuperAdmin | Create organizations and users, manage accounts, review organization policies, run global scans, and view or export audit events. |
+| Admin | Create Managers and Employees, list organization users, manage accounts, and run organization-level scans and audits. |
+| Manager | List organization users and view organization audit events. |
+| Employee | Manage personal site-password records, check password strength, and run personal security reports and clustering. |
 
-## 🧠 Algorithmic Concepts Used (Competitive Programming Inspired)
+Admins and Managers also have access to the personal vault menu.
 
-DarkShield leverages advanced algorithms to analyze password security:
+## Architecture
 
-*   **Disjoint Set Union (DSU)**: Used for Password Cluster Detection. If a user reuses passwords or uses highly similar passwords across multiple sites, DSU groups them into "Risky Clusters" and alerts the user.
-*   **Prefix Array + Longest Common Prefix (LCP)**: Calculates similarity scores between a user's previous passwords and newly entered passwords to prevent them from just appending a '1' to an old password.
-*   **Frequency Arrays**: Used during password strength analysis to find and display the most heavily reused characters in a user's password.
-*   **Binary Search**: Used for fast lookup of generated primes to verify if a number is prime during salting operations.
+The Tkinter interface in **`UI.py`** compiles and starts the C++ engine as a subprocess. It sends menu selections and input to the engine, displays its terminal output, and masks recognized password prompts. The engine in **`darkshield.cpp`** implements the menus, account and organization records, password analysis, and file operations.
 
-## 📂 File Structure
+Data is kept in memory during a session and saved locally in `ds_enterprise.dat`. The engine appends audit events to `ds_audit.log`. Audit views and exports use events collected in the current session.
 
-*   `darkshield.cpp`: The core C++ engine containing all the logic, algorithms, encryption, and CLI flows.
-*   `UI.py`: A Python Tkinter graphical user interface. It auto-compiles the C++ code, launches the executable as a subprocess, captures standard I/O, parses ANSI color codes for rich terminal styling, and dynamically masks inputs when it detects password prompts.
-*   `run.bat`: A Windows batch script for convenient one-click launching of the system.
-*   `ds_enterprise.dat`: The encrypted database file storing all organizations, users, and vaulted passwords (generated at runtime).
-*   `ds_audit.log`: The system audit log file (generated at runtime).
+### Data structures and algorithms
 
-## 🛠️ Setup & Execution Instructions
+| Concept | Application |
+| --- | --- |
+| Maps and vectors | Store users, organizations, site records, and password history. |
+| Sieve of Eratosthenes | Generate primes up to 200,000 for password salting. |
+| Polynomial rolling hashes | Apply salted double hashing to regular-user master passwords and triple hashing to site passwords. |
+| Hash table | Look up precomputed hashes of common passwords for rainbow-table simulation. |
+| Longest common prefix (LCP) | Compare password prefixes to identify similarities. |
+| Disjoint Set Union (DSU) | Group related site-password records using hash equality and prefix similarity. |
+| Frequency arrays and entropy | Summarize character frequencies, estimate entropy, and report estimated brute-force time in administrative reports. |
+| XOR and bit manipulation | Demonstrate vault-file encryption using a key-derived byte sequence. |
+
+## Getting started
 
 ### Prerequisites
-1.  **Python 3.x**: Required to run the graphical UI (`UI.py`).
-2.  **g++ (MinGW/GCC)**: A C++ compiler must be installed and added to your system's PATH. The Python UI automatically runs `g++ -std=c++17 -O2 -o darkshield.exe darkshield.cpp`.
 
-### How to Run
-1.  Double-click the `run.bat` file, **OR**
-2.  Open a terminal in the project directory and execute:
-    ```bash
-    python UI.py
-    ```
+- Windows
+- Python 3 with Tkinter installed ([Windows downloads](https://www.python.org/downloads/windows/))
+- GCC/MinGW g++ supporting C++17 ([MSYS2](https://www.msys2.org/) provides a Windows toolchain)
+- [Git for Windows](https://git-scm.com/install/windows), if cloning the repository
 
-### First-Time Startup
-1.  Upon startup, the UI will compile the C++ code and launch the engine.
-2.  **Vault Key Prompt**: You will be asked to enter a **Vault Key**. This key is used to encrypt and decrypt the underlying `ds_enterprise.dat` file. If you press ENTER without typing a key, the data will be saved in plaintext. **Note:** You must use the exact same vault key on subsequent launches to access your data.
-3.  **SuperAdmin Login**: You can log in using the built-in system superadmin account to start setting up organizations and users:
-    *   **Username**: `superadmin`
-    *   **Password**: `SuperAdmin@DarkShield#2024!`
+Install Python with Tkinter. If using MSYS2 on 64-bit Windows, open its UCRT64 terminal and install GCC with `pacman -S mingw-w64-ucrt-x86_64-gcc`. Add the Python and compiler directories (for a default MSYS2 install, `C:\msys64\ucrt64\bin`) to Windows PATH, then open a new terminal and check the tools. The application uses Python standard-library modules.
 
-## 📊 Detailed System Flows
+~~~powershell
+python --version
+python -c "import tkinter; print(tkinter.TkVersion)"
+g++ --version
+~~~
 
-### 1. SuperAdmin Workflow
-*   Login with SuperAdmin credentials.
-*   Create an Organization (e.g., `google`, Minimum Length: 12, Require Special: Yes).
-*   Create an Admin user assigned to that Organization.
-*   Perform global rainbow table scans or export global audit logs.
+If Windows resolves `python` to a Store alias, use an installed interpreter through `py UI.py` or place its directory on PATH before using the batch launcher.
 
-### 2. Admin Workflow
-*   Login as an Admin.
-*   Create Managers or Employees within your organization.
-*   Enforce password policies and track failed logins for your employees.
-*   Force weak users to change their master passwords.
+### First-time setup
 
-### 3. Employee Workflow
-*   Employees can self-register (assigned to the default or specified org) or be created by an Admin.
-*   Add, view, and update passwords for various websites.
-*   Run a **Password Audit** to instantly see which stored passwords are weak, expired, or reused.
-*   Run **Password Cluster Detection (DSU)** to find hidden patterns in their password habits.
+1. Install the prerequisites and open a terminal.
+
+2. Clone the repository and enter its directory.
+
+   ~~~powershell
+   git clone https://github.com/Niket-Malik/DarkShield.git
+   cd DarkShield
+   ~~~
+
+   Alternatively, open the [GitHub repository](https://github.com/Niket-Malik/DarkShield), choose **Code > Download ZIP**, extract it, and open the extracted project folder.
+
+3. Launch the desktop interface.
+
+   ~~~powershell
+   .\run.bat
+   ~~~
+
+   Alternatively, run `python UI.py` from the project directory. The interface automatically compiles the engine using the following command and starts it when compilation succeeds.
+
+   ~~~powershell
+   g++ -std=c++17 -O2 -o darkshield.exe darkshield.cpp
+   ~~~
+
+4. At the initial vault-key prompt, enter a demonstration key to enable optional file encryption, or leave the field empty to start without encryption. The application then displays its main menu and built-in SuperAdmin login details. Register an Employee or log in as SuperAdmin to create an organization and its users.
+
+### Subsequent runs
+
+Open the project folder and double-click `run.bat` or run `python UI.py`. The interface recompiles and launches the engine automatically. Enter the original vault key (or leave it blank if encryption was skipped), then choose **2. Login** to access existing accounts. Use **0. Logout** followed by **0. Exit** to end the session.
+
+See the [user guide](docs/USER_GUIDE.md) for step-by-step workflows.
+
+## Application screenshots
+
+**SuperAdmin dashboard**
+
+![SuperAdmin menu after creating a demonstration organization](docs/screenshots/superadmin-dashboard.png)
+
+**Employee password vault**
+
+![Employee vault with synthetic site records and expiry dates](docs/screenshots/employee-password-vault.png)
+
+**Password cluster detection**
+
+![DSU report identifying similar site-password records](docs/screenshots/password-cluster-detection.png)
+
+Additional screenshots are included in the [user guide](docs/USER_GUIDE.md).
+
+## Project structure
+
+~~~text
+DarkShield/
+├── darkshield.cpp      # C++ engine, algorithms, and application menus
+├── UI.py               # Tkinter frontend and compiler/subprocess launcher
+├── run.bat             # Windows startup script
+├── README.md
+└── docs/
+    ├── USER_GUIDE.md
+    └── screenshots/
+~~~
+
+The executable, `ds_enterprise.dat`, and `ds_audit.log` are generated locally and ignored by Git.
+
+## Educational use
+
+DarkShield is an academic demonstration of password-management concepts and algorithm design. It uses custom hashing, stored password-prefix metadata, and optional XOR-based file encryption. Use synthetic accounts and passwords when exploring the application.
